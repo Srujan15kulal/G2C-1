@@ -1,0 +1,530 @@
+id: string
+question: string
+options: string[]
+correctAnswer: number
+explanation ?: string
+}
+
+interface TestResult {
+  score: number
+  totalQuestions: number
+  correctAnswers: number
+  timeTaken: number
+  answers: { [key: string]: number }
+}
+
+export default function MockTestPage() {
+  const [currentStep, setCurrentStep] = useState<'setup' | 'test' | 'results'>('setup')
+  const [testConfig, setTestConfig] = useState({
+    topic: '',
+    numQuestions: 5,
+    timer: 10
+  })
+  const [questions, setQuestions] = useState<Question[]>([])
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
+  const [userAnswers, setUserAnswers] = useState<{ [key: string]: number }>({})
+  const [timeLeft, setTimeLeft] = useState(0)
+  const [testResult, setTestResult] = useState<TestResult | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const [stream, setStream] = useState<string>('')
+  const [topics, setTopics] = useState<string[]>([])
+
+  useEffect(() => {
+    fetchUserStream()
+  }, [])
+
+  const fetchUserStream = async () => {
+    try {
+      const res = await fetch('/api/user/progress')
+      if (res.ok) {
+        const data = await res.json()
+        const userStream = data.onboarding?.stream || 'Computer Science'
+        setStream(userStream)
+
+        // Load topics for the stream synchronously
+        const streamTopics = FALLBACK_TOPICS[userStream] || FALLBACK_TOPICS['Computer Science']
+        setTopics(streamTopics)
+      } else {
+        // Fallback to Computer Science
+        setTopics(FALLBACK_TOPICS['Computer Science'])
+      }
+    } catch (error) {
+      console.error('Failed to fetch user stream:', error)
+      // Fallback to Computer Science
+      setTopics(FALLBACK_TOPICS['Computer Science'])
+    }
+  }
+
+  const handleStartTest = async () => {
+    if (!testConfig.topic) return
+
+    setIsLoading(true)
+    try {
+      // Call the API to generate questions
+      const response = await fetch('/api/mocktest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          topic: testConfig.topic,
+          numQuestions: testConfig.numQuestions,
+          stream: stream
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to generate questions')
+      }
+
+      const data = await response.json()
+      setQuestions(data.questions)
+      setTimeLeft(testConfig.timer * 60) // Convert to seconds
+      setCurrentStep('test')
+      setCurrentQuestionIndex(0)
+      setUserAnswers({})
+    } catch (error) {
+      console.error('Error generating questions:', error)
+      // Fallback to sample questions
+      setQuestions(generateSampleQuestions())
+      setTimeLeft(testConfig.timer * 60)
+      setCurrentStep('test')
+      setCurrentQuestionIndex(0)
+      setUserAnswers({})
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const generateSampleQuestions = (): Question[] => {
+    // Extended sample questions matching the API's fallback data
+    const sampleQuestions: Question[] = [
+      {
+        id: '1',
+        question: 'What is the time complexity of binary search?',
+        options: ['O(1)', 'O(log n)', 'O(n)', 'O(n²)'],
+        correctAnswer: 1,
+        explanation: 'Binary search has a time complexity of O(log n) as it divides the search space in half with each iteration.'
+      },
+      {
+        id: '2',
+        question: 'Which data structure follows LIFO principle?',
+        options: ['Queue', 'Stack', 'Tree', 'Graph'],
+        correctAnswer: 1,
+        explanation: 'Stack follows Last In First Out (LIFO) principle where the last element added is the first one to be removed.'
+      },
+      {
+        id: '3',
+        question: 'What is the output of 2 + "2" in JavaScript?',
+        options: ['4', '22', 'NaN', 'Error'],
+        correctAnswer: 1,
+        explanation: 'In JavaScript, the + operator performs string concatenation when one operand is a string.'
+      },
+      {
+        id: '4',
+        question: 'Which keyword is used to declare a constant in JavaScript?',
+        options: ['var', 'let', 'const', 'final'],
+        correctAnswer: 2,
+        explanation: 'The const keyword is used to declare variables that cannot be reassigned.'
+      },
+      {
+        id: '5',
+        question: 'What does HTML stand for?',
+        options: ['Hyper Text Markup Language', 'High Tech Modern Language', 'Hyper Transfer Markup Language', 'Home Tool Markup Language'],
+        correctAnswer: 0,
+        explanation: 'HTML stands for Hyper Text Markup Language, the standard markup language for documents designed to be displayed in a web browser.'
+      },
+      {
+        id: '6',
+        question: 'Which CSS property is used to change the text color of an element?',
+        options: ['text-color', 'fg-color', 'color', 'font-color'],
+        correctAnswer: 2,
+        explanation: 'The color property is used to set the color of the text.'
+      },
+      {
+        id: '7',
+        question: 'What is the purpose of the "alt" attribute in an <img> tag?',
+        options: ['To specify the image source', 'To specify alternative text', 'To specify the image width', 'To specify the image height'],
+        correctAnswer: 1,
+        explanation: 'The alt attribute provides alternative text for an image if the user cannot view it.'
+      }
+    ]
+
+    // Simple shuffle
+    const shuffled = [...sampleQuestions].sort(() => 0.5 - Math.random())
+    return shuffled.slice(0, testConfig.numQuestions)
+  }
+
+  const handleAnswerSelect = (answerIndex: number) => {
+    setUserAnswers(prev => ({
+      ...prev,
+      [questions[currentQuestionIndex].id]: answerIndex
+    }))
+  }
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1)
+    } else {
+      finishTest()
+    }
+  }
+
+  const handlePreviousQuestion = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(prev => prev - 1)
+    }
+  }
+
+  const finishTest = () => {
+    const correctAnswers = questions.filter(q =>
+      userAnswers[q.id] === q.correctAnswer
+    ).length
+
+    const result: TestResult = {
+      score: Math.round((correctAnswers / questions.length) * 100),
+      totalQuestions: questions.length,
+      correctAnswers,
+      timeTaken: (testConfig.timer * 60) - timeLeft,
+      answers: userAnswers
+    }
+
+    setTestResult(result)
+    setCurrentStep('results')
+
+    // Save test result to localStorage
+    const savedTests = JSON.parse(localStorage.getItem('mockTests') || '[]')
+    savedTests.push({
+      ...result,
+      topic: testConfig.topic,
+      date: new Date().toISOString()
+    })
+    localStorage.setItem('mockTests', JSON.stringify(savedTests))
+  }
+
+  const resetTest = () => {
+    setCurrentStep('setup')
+    setQuestions([])
+    setCurrentQuestionIndex(0)
+    setUserAnswers({})
+    setTestResult(null)
+    setTimeLeft(0)
+  }
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
+  if (currentStep === 'setup') {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar showSettings={true} showProfile={true} />
+
+        <div className="max-w-2xl mx-auto px-4 py-8 pb-24">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-4">
+              Mock Test Setup
+            </h1>
+            <p className="text-gray-600">
+              Configure your test and let AI generate questions for you
+            </p>
+          </div>
+
+          <Card className="p-8">
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Topic
+                </label>
+                <select
+                  value={testConfig.topic}
+                  onChange={(e) => setTestConfig(prev => ({ ...prev, topic: e.target.value }))}
+                  className="input-field"
+                >
+                  <option value="">Choose a topic...</option>
+                  {topics.map(topic => (
+                    <option key={topic} value={topic}>{topic}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Number of Questions
+                </label>
+                <select
+                  value={testConfig.numQuestions}
+                  onChange={(e) => setTestConfig(prev => ({ ...prev, numQuestions: parseInt(e.target.value) }))}
+                  className="input-field"
+                >
+                  <option value={5}>5 Questions</option>
+                  <option value={10}>10 Questions</option>
+                  <option value={15}>15 Questions</option>
+                  <option value={20}>20 Questions</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Time Limit (minutes)
+                </label>
+                <select
+                  value={testConfig.timer}
+                  onChange={(e) => setTestConfig(prev => ({ ...prev, timer: parseInt(e.target.value) }))}
+                  className="input-field"
+                >
+                  <option value={5}>5 minutes</option>
+                  <option value={10}>10 minutes</option>
+                  <option value={15}>15 minutes</option>
+                  <option value={30}>30 minutes</option>
+                </select>
+              </div>
+
+              <button
+                onClick={handleStartTest}
+                disabled={!testConfig.topic || isLoading}
+                className="btn-primary w-full py-3 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                    <span>Generating Questions...</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5" />
+                    <span>Start Test</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
+              <div className="flex items-center space-x-2 text-blue-800">
+                <Brain className="w-4 h-4" />
+                <span className="text-sm font-medium">Powered by Google Gemini</span>
+              </div>
+              <p className="text-sm text-blue-700 mt-1">
+                Questions are generated using AI to provide personalized learning experience.
+              </p>
+            </div>
+          </Card>
+        </div>
+
+        <BottomNav />
+      </div>
+    )
+  }
+
+  if (currentStep === 'test') {
+    const currentQuestion = questions[currentQuestionIndex]
+    const userAnswer = userAnswers[currentQuestion.id]
+
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar showSettings={false} showProfile={false} />
+
+        <div className="max-w-4xl mx-auto px-4 py-8 pb-24">
+          {/* Timer and Progress */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2 bg-red-100 text-red-800 px-3 py-1 rounded-full">
+                <Timer className="w-4 h-4" />
+                <span className="font-medium">{formatTime(timeLeft)}</span>
+              </div>
+              <span className="text-gray-600">
+                Question {currentQuestionIndex + 1} of {questions.length}
+              </span>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-gray-600">Progress</div>
+              <div className="font-semibold text-gray-900">
+                {Object.keys(userAnswers).length}/{questions.length}
+              </div>
+            </div>
+          </div>
+
+          {/* Question */}
+          <Card className="p-8 mb-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-6">
+              {currentQuestion.question}
+            </h2>
+
+            <div className="space-y-3">
+              {currentQuestion.options.map((option, index) => (
+                <button
+                  key={index}
+                  onClick={() => handleAnswerSelect(index)}
+                  className={`w-full text-left p-4 rounded-lg border-2 transition-colors ${userAnswer === index
+                    ? 'border-primary-500 bg-primary-50'
+                    : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                >
+                  <span className="font-medium text-gray-900">
+                    {String.fromCharCode(65 + index)}. {option}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          {/* Navigation */}
+          <div className="flex items-center justify-between">
+            <button
+              onClick={handlePreviousQuestion}
+              disabled={currentQuestionIndex === 0}
+              className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+
+            <div className="flex space-x-2">
+              {questions.map((_, index) => (
+                <div
+                  key={index}
+                  className={`w-3 h-3 rounded-full ${index === currentQuestionIndex
+                    ? 'bg-primary-500'
+                    : userAnswers[questions[index].id] !== undefined
+                      ? 'bg-green-500'
+                      : 'bg-gray-300'
+                    }`}
+                />
+              ))}
+            </div>
+
+            <button
+              onClick={handleNextQuestion}
+              className="btn-primary"
+            >
+              {currentQuestionIndex === questions.length - 1 ? 'Finish Test' : 'Next'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (currentStep === 'results') {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Navbar showSettings={true} showProfile={true} />
+
+        <div className="max-w-4xl mx-auto px-4 py-8 pb-24">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-4">
+              Test Results
+            </h1>
+            <div className="bg-primary-100 text-primary-800 px-6 py-3 rounded-full inline-block">
+              <span className="font-semibold text-xl">
+                Score: {testResult?.score}%
+              </span>
+            </div>
+          </div>
+
+          {/* Score Summary */}
+          <Card className="p-8 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+              <div>
+                <div className="text-3xl font-bold text-primary-600">
+                  {testResult?.correctAnswers}/{testResult?.totalQuestions}
+                </div>
+                <div className="text-gray-600">Correct Answers</div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-green-600">
+                  {testResult?.score}%
+                </div>
+                <div className="text-gray-600">Accuracy</div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-blue-600">
+                  {formatTime(testResult?.timeTaken || 0)}
+                </div>
+                <div className="text-gray-600">Time Taken</div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Question Review */}
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Question Review</h2>
+            <div className="space-y-4">
+              {questions.map((question, index) => {
+                const userAnswer = testResult?.answers[question.id]
+                const isCorrect = userAnswer === question.correctAnswer
+
+                return (
+                  <Card key={question.id} className="p-6">
+                    <div className="flex items-start space-x-3 mb-4">
+                      {isCorrect ? (
+                        <CheckCircle className="w-6 h-6 text-green-500 mt-1" />
+                      ) : (
+                        <XCircle className="w-6 h-6 text-red-500 mt-1" />
+                      )}
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-gray-900 mb-2">
+                          Question {index + 1}: {question.question}
+                        </h3>
+
+                        <div className="space-y-2">
+                          {question.options.map((option, optionIndex) => (
+                            <div
+                              key={optionIndex}
+                              className={`p-3 rounded-lg ${optionIndex === question.correctAnswer
+                                ? 'bg-green-100 border-green-300'
+                                : optionIndex === userAnswer && !isCorrect
+                                  ? 'bg-red-100 border-red-300'
+                                  : 'bg-gray-50'
+                                }`}
+                            >
+                              <span className="font-medium">
+                                {String.fromCharCode(65 + optionIndex)}. {option}
+                              </span>
+                              {optionIndex === question.correctAnswer && (
+                                <span className="ml-2 text-green-600 font-semibold">✓ Correct</span>
+                              )}
+                              {optionIndex === userAnswer && !isCorrect && (
+                                <span className="ml-2 text-red-600 font-semibold">✗ Your Answer</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {question.explanation && (
+                          <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+                            <p className="text-sm text-blue-800">
+                              <strong>Explanation:</strong> {question.explanation}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center justify-center space-x-4">
+            <button
+              onClick={resetTest}
+              className="btn-secondary flex items-center space-x-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Take Another Test</span>
+            </button>
+          </div>
+        </div>
+
+        <BottomNav />
+      </div>
+    )
+  }
+
+  return null
+}
+
