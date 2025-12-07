@@ -102,25 +102,37 @@ export default function SettingsPage() {
           id: 'export',
           label: 'Export Data',
           description: 'Download your data and progress',
-          action: () => {
-            const data = {
-              profile: localStorage.getItem('userProfile'),
-              certificates: localStorage.getItem('certificates'),
-              mockTests: localStorage.getItem('mockTests'),
-              roadmapProgress: localStorage.getItem('roadmapProgress'),
-              selectedCompanies: localStorage.getItem('selectedCompanies'),
-              selectedInterests: localStorage.getItem('selectedInterests'),
-              selectedStream: localStorage.getItem('selectedStream'),
-              selectedCareer: localStorage.getItem('selectedCareer')
-            }
+          action: async () => {
+            try {
+              // Fetch all data from Supabase
+              const [profileRes, progressRes, statsRes] = await Promise.all([
+                fetch('/api/user/profile'),
+                fetch('/api/user/progress'),
+                fetch('/api/user/stats')
+              ])
 
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = 'career-data.json'
-            a.click()
-            URL.revokeObjectURL(url)
+              const profileData = profileRes.ok ? await profileRes.json() : {}
+              const progressData = progressRes.ok ? await progressRes.json() : {}
+              const statsData = statsRes.ok ? await statsRes.json() : {}
+
+              const data = {
+                profile: profileData.profile,
+                onboarding: progressData.onboarding,
+                stats: statsData.stats,
+                exportedAt: new Date().toISOString()
+              }
+
+              const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `career-data-${new Date().toISOString().split('T')[0]}.json`
+              a.click()
+              URL.revokeObjectURL(url)
+            } catch (error) {
+              console.error('Export failed:', error)
+              alert('Failed to export data. Please try again.')
+            }
           }
         },
         {
@@ -129,8 +141,9 @@ export default function SettingsPage() {
           description: 'Delete all your data and start fresh',
           action: () => {
             if (confirm('Are you sure you want to clear all your data? This action cannot be undone.')) {
-              localStorage.clear()
-              router.push('/')
+              alert('To clear all data, please contact support or delete your account.')
+              // Note: Actual data deletion should be handled through backend API
+              // with proper authentication and confirmation
             }
           }
         }
@@ -245,10 +258,10 @@ export default function SettingsPage() {
         {/* App Info */}
         <div className="mt-8 text-center">
           <p className="text-sm text-gray-500">
-            GZC Career Site v1.0.0
+            Gateway to Career (G2C) v1.0.0
           </p>
           <p className="text-xs text-gray-400 mt-1">
-            Built with Next.js, Tailwind CSS, and Google Gemini
+            Built with Next.js, Tailwind CSS, Supabase, and Google Gemini
           </p>
         </div>
       </div>

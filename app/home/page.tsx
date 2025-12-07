@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import BottomNav from '@/components/BottomNav'
 import Card from '@/components/Card'
-import { 
-  TrendingUp, 
-  Target, 
-  BookOpen, 
-  Award, 
+import {
+  TrendingUp,
+  Target,
+  BookOpen,
+  Award,
   Calendar,
   CheckCircle,
   Clock,
@@ -18,27 +18,112 @@ import {
 
 export default function HomePage() {
   const [userData, setUserData] = useState({
-    name: 'John Doe',
-    college: 'Engineering College',
-    year: '3rd Year',
-    overallProgress: 15,
-    totalSkills: 33,
-    completedTests: 8,
-    certificates: 5,
-    upcomingDeadlines: [
-      { id: 1, title: 'Python Certification', date: '2024-02-15', type: 'certificate' },
-      { id: 2, title: 'Mock Test - Data Structures', date: '2024-02-20', type: 'test' },
-    ]
+    name: '',
+    college: '',
+    year: '',
+    overallProgress: 0,
+    totalSkills: 0,
+    completedTests: 0,
+    certificates: 0,
+    upcomingDeadlines: [] as any[]
   })
-
+  const [recentAchievements, setRecentAchievements] = useState<any[]>([])
   const [selectedCompanies, setSelectedCompanies] = useState<string[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
-    // Load user data from localStorage
-    const companies = JSON.parse(localStorage.getItem('selectedCompanies') || '[]')
-    setSelectedCompanies(companies)
+    fetchUserProgress()
+    fetchUserData()
   }, [])
+
+  const fetchUserData = async () => {
+    try {
+      const [profileRes, statsRes, roadmapRes] = await Promise.all([
+        fetch('/api/user/profile'),
+        fetch('/api/user/stats'),
+        fetch('/api/roadmap')
+      ])
+
+      if (profileRes.ok) {
+        const profileData = await profileRes.json()
+        if (profileData.profile) {
+          setUserData(prev => ({
+            ...prev,
+            name: profileData.profile.name || 'Student',
+            college: profileData.profile.college || 'Engineering College',
+            year: profileData.profile.year || '1st Year'
+          }))
+        }
+      }
+
+      let completedSkills = 0
+      let totalSkills = 0
+
+      // Get roadmap progress from the roadmap API
+      if (roadmapRes.ok) {
+        const roadmapData = await roadmapRes.json()
+        if (roadmapData.roadmap) {
+          const roadmap = roadmapData.roadmap
+          // Count skills from the roadmap structure
+          Object.keys(roadmap).forEach(yearKey => {
+            const yearData = roadmap[yearKey]
+            if (yearData.skills && Array.isArray(yearData.skills)) {
+              totalSkills += yearData.skills.length
+              // Count completed skills (those marked as completed: true)
+              const completed = yearData.skills.filter((skill: any) => skill.completed === true).length
+              completedSkills += completed
+            }
+          })
+        }
+      }
+
+      // Get stats for tests and certificates
+      if (statsRes.ok) {
+        const statsData = await statsRes.json()
+        if (statsData.stats) {
+          setUserData(prev => ({
+            ...prev,
+            overallProgress: completedSkills,
+            totalSkills: totalSkills || 36, // Default to 36 if roadmap not loaded
+            completedTests: statsData.stats.mockTests?.length || 0,
+            certificates: statsData.stats.certificates?.length || 0
+          }))
+
+          // Set recent achievements
+          if (statsData.stats.recentAchievements) {
+            setRecentAchievements(statsData.stats.recentAchievements.slice(0, 3))
+          }
+        }
+      }
+
+      // If we didn't get stats but got roadmap, still update progress
+      if (!statsRes.ok && roadmapRes.ok) {
+        setUserData(prev => ({
+          ...prev,
+          overallProgress: completedSkills,
+          totalSkills: totalSkills || 36
+        }))
+      }
+    } catch (error) {
+      console.error('Failed to fetch user data:', error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const fetchUserProgress = async () => {
+    try {
+      const res = await fetch('/api/user/progress')
+      if (res.ok) {
+        const data = await res.json()
+        const companies = data.onboarding?.companies || []
+        setSelectedCompanies(companies)
+      }
+    } catch (error) {
+      console.error('Failed to fetch user progress:', error)
+    }
+  }
 
   const quickActions = [
     {
@@ -82,7 +167,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar showSettings={true} showProfile={true} />
-      
+
       <div className="max-w-4xl mx-auto px-4 py-8 pb-24">
         {/* Welcome Section */}
         <div className="mb-8">
@@ -187,9 +272,8 @@ export default function HomePage() {
               <Card key={deadline.id} className="p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                      deadline.type === 'certificate' ? 'bg-purple-100' : 'bg-green-100'
-                    }`}>
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${deadline.type === 'certificate' ? 'bg-purple-100' : 'bg-green-100'
+                      }`}>
                       {deadline.type === 'certificate' ? (
                         <Award className="w-4 h-4 text-purple-600" />
                       ) : (
@@ -211,28 +295,42 @@ export default function HomePage() {
         {/* Recent Activity */}
         <div>
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
-          <Card className="p-6">
-            <div className="space-y-4">
-              <div className="flex items-center space-x-3">
-                <CheckCircle className="w-5 h-5 text-green-500" />
-                <span className="text-gray-700">Completed Python Basics Mock Test</span>
-                <span className="text-sm text-gray-500">2 days ago</span>
+          {isLoading ? (
+            <Card className="p-6">
+              <div className="flex justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
               </div>
-              <div className="flex items-center space-x-3">
-                <Award className="w-5 h-5 text-purple-500" />
-                <span className="text-gray-700">Uploaded AWS Cloud Practitioner Certificate</span>
-                <span className="text-sm text-gray-500">1 week ago</span>
+            </Card>
+          ) : recentAchievements.length > 0 ? (
+            <Card className="p-6">
+              <div className="space-y-4">
+                {recentAchievements.map((achievement, index) => {
+                  const iconConfig = achievement.type === 'mocktest'
+                    ? { Icon: CheckCircle, color: 'text-green-500' }
+                    : achievement.type === 'certificate'
+                      ? { Icon: Award, color: 'text-purple-500' }
+                      : { Icon: Target, color: 'text-blue-500' }
+                  const Icon = iconConfig.Icon
+                  const timeAgo = new Date(achievement.date).toLocaleDateString()
+
+                  return (
+                    <div key={index} className="flex items-center space-x-3">
+                      <Icon className={`w-5 h-5 ${iconConfig.color}`} />
+                      <span className="text-gray-700 flex-1">{achievement.description}</span>
+                      <span className="text-sm text-gray-500">{timeAgo}</span>
+                    </div>
+                  )
+                })}
               </div>
-              <div className="flex items-center space-x-3">
-                <Target className="w-5 h-5 text-blue-500" />
-                <span className="text-gray-700">Updated roadmap progress for Year 2</span>
-                <span className="text-sm text-gray-500">1 week ago</span>
-              </div>
-            </div>
-          </Card>
+            </Card>
+          ) : (
+            <Card className="p-6 text-center">
+              <p className="text-gray-500">No recent activity yet. Start by taking a mock test or uploading a certificate!</p>
+            </Card>
+          )}
         </div>
       </div>
-      
+
       <BottomNav />
     </div>
   )

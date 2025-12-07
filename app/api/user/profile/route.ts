@@ -13,7 +13,7 @@ export async function GET(req: Request) {
 
         const { data: user, error } = await supabase
             .from('users')
-            .select('profile')
+            .select('name, profile')
             .eq('email', (session as any).user.email)
             .single()
 
@@ -21,7 +21,10 @@ export async function GET(req: Request) {
             return NextResponse.json({ message: 'User not found' }, { status: 404 })
         }
 
-        return NextResponse.json({ profile: user.profile })
+        return NextResponse.json({
+            profile: user.profile,
+            name: user.name // Return signup name
+        })
     } catch (error) {
         console.error('Profile fetch error:', error)
         return NextResponse.json({ message: 'Internal server error' }, { status: 500 })

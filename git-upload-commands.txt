@@ -1,0 +1,27 @@
+# Complete GitHub Upload - With All Folders
+
+# Step 1: Navigate to your project directory
+cd "c:\Users\Srujan\Downloads\career.ai-main (1)\career.ai-main\gzc-career-site"
+
+# Step 2: Initialize git (if not already done)
+git init
+
+# Step 3: Add all files and folders
+git add .
+
+# Step 4: Check what will be uploaded (make sure .env.local is NOT in the list)
+git status
+
+# Step 5: Commit everything
+git commit -m "Initial commit with all source code"
+
+# Step 6: Add your GitHub repository as remote
+# Replace YOUR_USERNAME with: Srujan15kulal (from screenshot)
+# Replace YOUR_REPO_NAME with your actual repo name
+git remote add origin https://github.com/Srujan15kulal/YOUR_REPO_NAME.git
+
+# Step 7: Set branch to main
+git branch -M main
+
+# Step 8: Push to GitHub (this will add all missing folders)
+git push -u origin main --force

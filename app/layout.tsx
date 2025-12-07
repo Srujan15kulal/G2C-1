@@ -6,8 +6,8 @@ import Providers from '@/components/Providers'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'GZC Career Site',
-  description: 'Career planning and skill development platform',
+  title: 'Gateway to Career (G2C)',
+  description: 'Your personalized career planning platform',
 }
 
 export default function RootLayout({

@@ -194,7 +194,7 @@ export default function MockTestPage() {
         }
     }
 
-    const finishTest = () => {
+    const finishTest = async () => {
         const correctAnswers = questions.filter(q =>
             userAnswers[q.id] === q.correctAnswer
         ).length
@@ -210,13 +210,26 @@ export default function MockTestPage() {
         setTestResult(result)
         setCurrentStep('results')
 
-        const savedTests = JSON.parse(localStorage.getItem('mockTests') || '[]')
-        savedTests.push({
-            ...result,
-            topic: testConfig.topic,
-            date: new Date().toISOString()
-        })
-        localStorage.setItem('mockTests', JSON.stringify(savedTests))
+        // Save to backend for cross-device access
+        try {
+            await fetch('/api/user/stats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    type: 'mocktest',
+                    payload: {
+                        topic: testConfig.topic,
+                        score: result.score,
+                        totalQuestions: result.totalQuestions,
+                        correctAnswers: result.correctAnswers,
+                        stream: stream
+                    }
+                })
+            })
+            console.log('✅ Mock test result saved to Supabase')
+        } catch (error) {
+            console.error('❌ Failed to save to Supabase:', error)
+        }
     }
 
     useEffect(() => {
@@ -385,8 +398,8 @@ export default function MockTestPage() {
                                         key={index}
                                         onClick={() => handleAnswerSelect(index)}
                                         className={`w-full text-left p-4 rounded-lg border-2 transition-all text-gray-900 ${userAnswers[questions[currentQuestionIndex].id] === index
-                                                ? 'border-primary-600 bg-primary-50'
-                                                : 'border-gray-200 hover:border-primary-300 hover:bg-gray-50 bg-white'
+                                            ? 'border-primary-600 bg-primary-50'
+                                            : 'border-gray-200 hover:border-primary-300 hover:bg-gray-50 bg-white'
                                             }`}
                                     >
                                         <span className="font-medium text-gray-900">{String.fromCharCode(65 + index)}.</span> {option}
@@ -410,10 +423,10 @@ export default function MockTestPage() {
                                         key={index}
                                         onClick={() => setCurrentQuestionIndex(index)}
                                         className={`w-8 h-8 rounded-full text-sm font-medium transition-all ${index === currentQuestionIndex
-                                                ? 'bg-primary-600 text-white'
-                                                : userAnswers[questions[index].id] !== undefined
-                                                    ? 'bg-green-100 text-green-800'
-                                                    : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                                            ? 'bg-primary-600 text-white'
+                                            : userAnswers[questions[index].id] !== undefined
+                                                ? 'bg-green-100 text-green-800'
+                                                : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
                                             }`}
                                     >
                                         {index + 1}
@@ -503,10 +516,10 @@ export default function MockTestPage() {
                                                         <div
                                                             key={optionIndex}
                                                             className={`p-3 rounded-lg text-gray-900 ${optionIndex === question.correctAnswer
-                                                                    ? 'bg-green-50 border-2 border-green-200'
-                                                                    : optionIndex === userAnswer && !isCorrect
-                                                                        ? 'bg-red-50 border-2 border-red-200'
-                                                                        : 'bg-gray-50'
+                                                                ? 'bg-green-50 border-2 border-green-200'
+                                                                : optionIndex === userAnswer && !isCorrect
+                                                                    ? 'bg-red-50 border-2 border-red-200'
+                                                                    : 'bg-gray-50'
                                                                 }`}
                                                         >
                                                             <span className="font-medium text-gray-900">{String.fromCharCode(65 + optionIndex)}.</span> {option}

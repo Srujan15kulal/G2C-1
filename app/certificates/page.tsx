@@ -50,11 +50,21 @@ export default function CertificatesPage() {
 
   const fetchCertificates = async () => {
     try {
-      const res = await fetch('/api/certificates')
+      const res = await fetch('/api/user/stats')
       if (res.ok) {
         const data = await res.json()
-        if (data.certificates) {
-          setCertificates(data.certificates)
+        if (data.stats?.certificates) {
+          // Convert stats format to Certificate format with IDs
+          const certs = data.stats.certificates.map((cert: any, index: number) => ({
+            id: `cert-${index}-${Date.now()}`,
+            title: cert.title,
+            provider: cert.provider,
+            category: cert.category || 'courses',
+            date: cert.uploadedAt?.split('T')[0] || new Date().toISOString().split('T')[0],
+            url: cert.url || '#', // Use Supabase Storage URL
+            fileName: cert.fileName || 'certificate.pdf'
+          }))
+          setCertificates(certs)
         }
       }
     } catch (error) {
@@ -75,30 +85,42 @@ export default function CertificatesPage() {
       return
     }
 
-    // In a real app, we would upload the file to a storage service (S3, etc.)
-    // For now, we'll just simulate it by creating a local URL
-    // Note: This URL won't persist across sessions properly in a real app without storage
-    const fileUrl = URL.createObjectURL(uploadData.file)
-
-    const newCertificate = {
-      title: uploadData.title,
-      provider: uploadData.provider,
-      category: uploadData.category,
-      date: new Date().toISOString().split('T')[0],
-      url: fileUrl,
-      fileName: uploadData.file.name
-    }
-
     try {
-      const res = await fetch('/api/certificates', {
+      // Step 1: Upload file to Supabase Storage
+      const fileFormData = new FormData()
+      fileFormData.append('file', uploadData.file)
+
+      const uploadRes = await fetch('/api/upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newCertificate)
+        body: fileFormData
       })
 
-      if (res.ok) {
-        const data = await res.json()
-        setCertificates(prev => [...prev, data.certificate])
+      if (!uploadRes.ok) {
+        throw new Error('File upload failed')
+      }
+
+      const uploadResult = await uploadRes.json()
+      const fileUrl = uploadResult.url
+
+      // Step 2: Save certificate metadata with file URL to stats
+      const statsRes = await fetch('/api/user/stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'certificate',
+          payload: {
+            title: uploadData.title,
+            provider: uploadData.provider,
+            category: uploadData.category,
+            fileName: uploadResult.fileName,
+            url: fileUrl
+          }
+        })
+      })
+
+      if (statsRes.ok) {
+        // Refresh certificates from stats
+        await fetchCertificates()
 
         // Reset form
         setUploadData({
@@ -108,9 +130,12 @@ export default function CertificatesPage() {
           file: null
         })
         setShowUploadModal(false)
+        console.log('✅ Certificate uploaded to Supabase Storage')
+        alert('Certificate uploaded successfully!')
       }
     } catch (error) {
       console.error('Failed to upload certificate:', error)
+      alert('Failed to upload certificate. Please try again.')
     }
   }
 
@@ -165,8 +190,8 @@ export default function CertificatesPage() {
             <button
               onClick={() => setSelectedCategory('all')}
               className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${selectedCategory === 'all'
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                ? 'bg-primary-600 text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
             >
               All ({certificates.length})
@@ -179,8 +204,8 @@ export default function CertificatesPage() {
                   key={category.id}
                   onClick={() => setSelectedCategory(category.id)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center space-x-2 ${selectedCategory === category.id
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    ? 'bg-primary-600 text-white'
+                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}
                 >
                   <Icon className="w-4 h-4" />

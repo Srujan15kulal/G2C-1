@@ -37,7 +37,7 @@ export default function Navbar({ showSettings = true, showProfile = true }: Navb
       case '/profile':
         return 'Profile'
       default:
-        return 'Career.ai'
+        return 'G2C'
     }
   }
 
@@ -45,8 +45,9 @@ export default function Navbar({ showSettings = true, showProfile = true }: Navb
     <nav className="bg-white shadow-sm sticky top-0 z-50">
       <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Link href="/home" className="text-xl font-bold text-primary-600">
-            Career.ai
+          <Link href="/home" className="flex flex-col">
+            <span className="text-xl font-bold text-primary-600">G2C</span>
+            <span className="text-[10px] text-gray-500 -mt-1">Gateway to Career</span>
           </Link>
           <div className="h-6 w-px bg-gray-200"></div>
           <h1 className="text-gray-900 font-medium">{getPageTitle()}</h1>

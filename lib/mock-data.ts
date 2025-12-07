@@ -39,6 +39,46 @@ export const FALLBACK_COMPANIES: Record<string, any[]> = {
         { id: 'fluor', name: 'Fluor', logo: '🏭', description: 'EPC', rating: 4.2 },
         { id: 'skanska', name: 'Skanska', logo: '🏘️', description: 'Development', rating: 4.3 },
         { id: 'bouygues', name: 'Bouygues', logo: '🏗️', description: 'Construction', rating: 4.4 }
+    ],
+    'Electrical Engineering': [
+        { id: 'general-electric', name: 'General Electric', logo: '⚡', description: 'Power Systems', rating: 4.5 },
+        { id: 'siemens', name: 'Siemens', logo: '🔌', description: 'Electrical Engineering', rating: 4.6 },
+        { id: 'abb', name: 'ABB', logo: '⚙️', description: 'Automation & Power', rating: 4.4 },
+        { id: 'schneider', name: 'Schneider Electric', logo: '💡', description: 'Energy Management', rating: 4.5 },
+        { id: 'eaton', name: 'Eaton', logo: '🔋', description: 'Power Management', rating: 4.3 },
+        { id: 'tesla-energy', name: 'Tesla Energy', logo: '⚡', description: 'Renewable Energy', rating: 4.7 },
+        { id: 'hitachi', name: 'Hitachi', logo: '🏭', description: 'Industrial Systems', rating: 4.4 },
+        { id: 'emerson', name: 'Emerson', logo: '🔧', description: 'Automation Solutions', rating: 4.3 }
+    ],
+    'Information Technology': [
+        { id: 'google', name: 'Google', logo: '🔵', description: 'Search & Cloud', rating: 4.8 },
+        { id: 'microsoft', name: 'Microsoft', logo: '🟦', description: 'Cloud & Software', rating: 4.7 },
+        { id: 'amazon', name: 'Amazon', logo: '📦', description: 'E-commerce & AWS', rating: 4.6 },
+        { id: 'ibm', name: 'IBM', logo: '🔷', description: 'Enterprise IT', rating: 4.4 },
+        { id: 'accenture', name: 'Accenture', logo: '💼', description: 'IT Consulting', rating: 4.5 },
+        { id: 'tcs', name: 'TCS', logo: '🌟', description: 'IT Services', rating: 4.3 },
+        { id: 'infosys', name: 'Infosys', logo: '🔶', description: 'Digital Services', rating: 4.4 },
+        { id: 'wipro', name: 'Wipro', logo: '🌐', description: 'IT Solutions', rating: 4.2 }
+    ],
+    'Chemical Engineering': [
+        { id: 'dow', name: 'Dow', logo: '⚗️', description: 'Materials Science', rating: 4.5 },
+        { id: 'basf', name: 'BASF', logo: '🧪', description: 'Chemical Solutions', rating: 4.6 },
+        { id: 'dupont', name: 'DuPont', logo: '🔬', description: 'Specialty Products', rating: 4.4 },
+        { id: 'sabic', name: 'SABIC', logo: '🏭', description: 'Petrochemicals', rating: 4.3 },
+        { id: 'lyondellbasell', name: 'LyondellBasell', logo: '🛢️', description: 'Plastics & Chemicals', rating: 4.4 },
+        { id: 'exxonmobil', name: 'ExxonMobil', logo: '⛽', description: 'Petroleum & Gas', rating: 4.5 },
+        { id: 'shell', name: 'Shell', logo: '🐚', description: 'Energy & Chemicals', rating: 4.4 },
+        { id: '3m', name: '3M', logo: '📋', description: 'Science & Innovation', rating: 4.6 }
+    ],
+    'Biotechnology': [
+        { id: 'pfizer', name: 'Pfizer', logo: '💊', description: 'Pharmaceuticals', rating: 4.6 },
+        { id: 'moderna', name: 'Moderna', logo: '🧬', description: 'mRNA Therapeutics', rating: 4.7 },
+        { id: 'genentech', name: 'Genentech', logo: '🔬', description: 'Biopharmaceuticals', rating: 4.5 },
+        { id: 'amgen', name: 'Amgen', logo: '⚕️', description: 'Biotechnology', rating: 4.5 },
+        { id: 'gilead', name: 'Gilead Sciences', logo: '🧪', description: 'Biopharmaceuticals', rating: 4.4 },
+        { id: 'biogen', name: 'Biogen', logo: '🧠', description: 'Neuroscience', rating: 4.4 },
+        { id: 'illumina', name: 'Illumina', logo: '🧬', description: 'Genomics', rating: 4.6 },
+        { id: 'thermo-fisher', name: 'Thermo Fisher', logo: '🔬', description: 'Life Sciences', rating: 4.5 }
     ]
 };
 
@@ -224,5 +264,10 @@ export const FALLBACK_TOPICS: Record<string, string[]> = {
         'Chemical Reaction Engineering', 'Process Control', 'Thermodynamics', 'Fluid Mechanics',
         'Heat Transfer', 'Mass Transfer', 'Process Design', 'Chemical Plant Design',
         'Petroleum Refining', 'Polymer Engineering'
+    ],
+    'Biotechnology': [
+        'Molecular Biology', 'Genetics', 'Biochemistry', 'Microbiology',
+        'Cell Biology', 'Immunology', 'Bioprocess Engineering', 'Genetic Engineering',
+        'Bioinformatics', 'Pharmaceutical Biotechnology'
     ]
 };

@@ -20,8 +20,8 @@ A comprehensive career planning and skill development platform built with Next.j
 ### Technical Features
 - **Responsive Design**: Mobile-first approach with Tailwind CSS
 - **TypeScript**: Full type safety throughout the application
-- **OpenAI Integration**: Dynamic MCQ generation for mock tests
-- **Local Storage**: Data persistence without backend (can be upgraded to Firebase)
+- **AI Integration**: OpenAI for mock tests, Google Gemini for recommendations
+- **Supabase Backend**: Database, authentication, and file storage
 - **Modern UI/UX**: Clean, intuitive interface with smooth animations
 - **Component Architecture**: Modular, reusable components
 
@@ -31,6 +31,8 @@ Before running this project, make sure you have:
 
 - **Node.js** (version 18 or higher)
 - **npm** or **yarn** package manager
+- **Supabase Account** (for database and storage)
+- **Google Gemini API Key** (for AI features)
 - **OpenAI API Key** (optional, for mock test generation)
 
 ## 🛠️ Installation
@@ -49,16 +51,15 @@ Before running this project, make sure you have:
 3. **Set up environment variables**
    Create a `.env.local` file in the root directory:
    ```env
-   # OpenAI API Key (optional - app works without it)
-   OPENAI_API_KEY=your_openai_api_key_here
+   # Supabase Configuration (Required)
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_key
    
-   # Firebase Configuration (optional - for production)
-   NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
-   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
-   NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_firebase_project_id
-   NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
-   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_firebase_messaging_sender_id
-   NEXT_PUBLIC_FIREBASE_APP_ID=your_firebase_app_id
+   # OpenAI API Key (Optional - app works with fallback data)
+   OPENAI_API_KEY=sk-your_openai_api_key_here
+   
+   # Google Gemini API (Required for AI features)
+   GOOGLE_API_KEY=your_gemini_api_key_here
    ```
 
 4. **Run the development server**
@@ -115,26 +116,39 @@ gzc-career-site/
 
 ## 🔧 Configuration
 
-### OpenAI Integration
+### Supabase Setup (Required)
 
-The mock test feature uses OpenAI's GPT model to generate questions. To enable this:
+This app uses Supabase for database, authentication, and file storage:
 
-1. Get an OpenAI API key from [OpenAI Platform](https://platform.openai.com/)
+1. Create a free account at [Supabase](https://supabase.com/)
+2. Create a new project
+3. Go to **Settings** → **API** and copy:
+   - Project URL (NEXT_PUBLIC_SUPABASE_URL)
+   - Service Role Key (SUPABASE_SERVICE_ROLE_KEY)
+4. Go to **Storage** and create a bucket named `certificates` with public access
+5. Add credentials to your `.env.local` file
+
+### Google Gemini AI (Required)
+
+Used for AI-powered recommendations and content generation:
+
+1. Get a free API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. Add it to your `.env.local` file:
+   ```env
+   GOOGLE_API_KEY=your-api-key-here
+   ```
+
+### OpenAI Integration (Optional)
+
+The mock test feature can use OpenAI's GPT model for question generation:
+
+1. Get an API key from [OpenAI Platform](https://platform.openai.com/)
 2. Add it to your `.env.local` file:
    ```env
    OPENAI_API_KEY=sk-your-api-key-here
    ```
 
-**Note**: The app works without an OpenAI key - it will use sample questions as fallback.
-
-### Firebase Integration (Optional)
-
-To upgrade from localStorage to Firebase:
-
-1. Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
-2. Enable Authentication, Firestore, and Storage
-3. Add Firebase config to `.env.local`
-4. Update the data persistence functions in the components
+**Note**: The app works without an OpenAI key - it will use fallback data.
 
 ## 🚀 Deployment
 
@@ -167,17 +181,16 @@ To upgrade from localStorage to Firebase:
 
 ### Environment Variables for Production
 
-Make sure to set these in your deployment platform:
+Make sure to set these in your deployment platform (Vercel/Netlify):
 
 ```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_key
+GOOGLE_API_KEY=your_gemini_api_key
 OPENAI_API_KEY=your_openai_api_key
-NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_firebase_project_id
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_firebase_messaging_sender_id
-NEXT_PUBLIC_FIREBASE_APP_ID=your_firebase_app_id
 ```
+
+> **⚠️ Security Note**: Never commit `.env.local` to GitHub. The service role key should only be used server-side.
 
 ## 📱 Features in Detail
 
@@ -225,12 +238,11 @@ npm run lint         # Run ESLint
 
 ### Data Persistence
 
-Currently uses localStorage for data persistence. To upgrade to Firebase:
+The app uses Supabase for all data persistence:
 
-1. Install Firebase SDK: `npm install firebase`
-2. Create Firebase config file
-3. Replace localStorage calls with Firebase operations
-4. Add authentication flow
+- **Database**: User profiles, certificates, roadmap progress, test results
+- **Storage**: Certificate file uploads with public URLs
+- **Authentication**: JWT-based user sessions
 
 ## 🤝 Contributing
 
